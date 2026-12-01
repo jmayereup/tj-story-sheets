@@ -31,6 +31,7 @@ interface PrintableWorksheetProps {
   fontSize: PrintFontSize;
   onFontSizeChange: (size: PrintFontSize) => void;
   primaryLines: boolean;
+  includeVocabulary: boolean;
   showIllustration: boolean;
   onShowIllustrationChange: (show: boolean) => void;
   showAnswerKey: boolean;
@@ -62,6 +63,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
   fontSize,
   onFontSizeChange,
   primaryLines,
+  includeVocabulary,
   showIllustration,
   onShowIllustrationChange,
   showAnswerKey,
@@ -494,7 +496,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
             </div>
 
             {/* Vocabulary Helper Strip */}
-            {worksheet.vocabulary.length > 0 && (
+            {includeVocabulary && worksheet.vocabulary.length > 0 && (
               <div className="mt-4 pt-3 pb-3 px-4 border border-slate-300 rounded-md bg-slate-50/60 print:bg-white">
                 <div className="text-[11px] font-semibold tracking-wide text-slate-700 mb-1.5">
                   {worksheet.labels.vocabulary}

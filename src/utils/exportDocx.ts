@@ -36,6 +36,7 @@ export interface ExportDocxOptions {
   paperSize: PaperSize;
   fontSize: PrintFontSize;
   primaryLines: boolean;
+  includeVocabulary: boolean;
   showIllustration: boolean;
   includeAnswerKey: boolean;
 }
@@ -155,6 +156,7 @@ export async function exportWorksheetToDocx({
   paperSize,
   fontSize,
   primaryLines,
+  includeVocabulary,
   showIllustration,
   includeAnswerKey,
 }: ExportDocxOptions): Promise<void> {
@@ -380,7 +382,7 @@ export async function exportWorksheetToDocx({
   children.push(...storyParagraphs);
 
   // 3. Vocabulary Helper Box
-  if (worksheet.vocabulary.length > 0) {
+  if (includeVocabulary && worksheet.vocabulary.length > 0) {
     const halfWidth = Math.floor(contentWidthTwips / 2);
     const vocabRows: TableRow[] = [
       new TableRow({

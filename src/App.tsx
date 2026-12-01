@@ -333,6 +333,7 @@ export default function App() {
         paperSize,
         fontSize,
         primaryLines,
+        includeVocabulary,
         showIllustration,
         includeAnswerKey: printAnswerKey,
       });
@@ -662,6 +663,7 @@ export default function App() {
               fontSize={fontSize}
               onFontSizeChange={setFontSize}
               primaryLines={primaryLines}
+              includeVocabulary={includeVocabulary}
               showIllustration={showIllustration}
               onShowIllustrationChange={setShowIllustration}
               showAnswerKey={showAnswerKey}
