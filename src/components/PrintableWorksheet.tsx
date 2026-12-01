@@ -120,6 +120,27 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
     }
   };
 
+  const renderIllustrationCard = (className: string) => (
+    <div className={`${className} border border-slate-200 rounded-md p-2 bg-white`}>
+      {!imageFailed ? (
+        <img
+          src={activeIllustrationSrc}
+          alt={activeIllustrationAlt}
+          referrerPolicy="no-referrer"
+          onError={() =>
+            setFailedImages((prev) => ({ ...prev, [activeIllustrationSrc]: true }))
+          }
+          className="w-full aspect-[4/3] object-contain"
+        />
+      ) : (
+        <div className="w-full aspect-[4/3] bg-slate-50 flex flex-col items-center justify-center text-slate-400">
+          <BookOpen className="w-6 h-6 mb-1" aria-hidden="true" />
+          <span className="text-[11px]">{illustration.label}</span>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <section aria-label="Printable worksheet preview" className="flex-1 min-w-0">
       {/* Studio Toolbar (hidden in print) */}
@@ -339,13 +360,23 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
 
             {/* Title & Optional Coloring Illustration Row */}
             <div
-              className={`mt-5 flex ${
-                showIllustration
-                  ? 'flex-col sm:flex-row items-start justify-between gap-5'
-                  : 'flex-col'
-              }`}
+              className={
+                isEditing
+                  ? `mt-5 flex ${
+                      showIllustration
+                        ? 'flex-col sm:flex-row items-start justify-between gap-5'
+                        : 'flex-col'
+                    }`
+                  : 'mt-5 flow-root'
+              }
             >
-              <div className="flex-1 min-w-0">
+              {!isEditing &&
+                showIllustration &&
+                renderIllustrationCard(
+                  'w-44 sm:w-48 mx-auto mb-4 sm:float-right sm:ml-5 sm:mb-3 sm:mt-0.5 print:float-right print:ml-5 print:mb-3 print:mt-0.5'
+                )}
+
+              <div className={isEditing ? 'flex-1 min-w-0' : undefined}>
                 {isEditing ? (
                   <input
                     type="text"
@@ -382,26 +413,9 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 </div>
               </div>
 
-              {showIllustration && (
-                <div className="w-44 sm:w-48 shrink-0 self-center sm:self-start border border-slate-200 rounded-md p-2 bg-white">
-                  {!imageFailed ? (
-                    <img
-                      src={activeIllustrationSrc}
-                      alt={activeIllustrationAlt}
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedImages((prev) => ({ ...prev, [activeIllustrationSrc]: true }))
-                      }
-                      className="w-full aspect-[4/3] object-contain"
-                    />
-                  ) : (
-                    <div className="w-full aspect-[4/3] bg-slate-50 flex flex-col items-center justify-center text-slate-400">
-                      <BookOpen className="w-6 h-6 mb-1" aria-hidden="true" />
-                      <span className="text-[11px]">{illustration.label}</span>
-                    </div>
-                  )}
-                </div>
-              )}
+              {isEditing &&
+                showIllustration &&
+                renderIllustrationCard('w-44 sm:w-48 shrink-0 self-center sm:self-start')}
             </div>
 
             {/* Vocabulary Helper Strip */}

@@ -3,6 +3,8 @@ import {
   BorderStyle,
   Document,
   HeightRule,
+  HorizontalPositionAlign,
+  HorizontalPositionRelativeFrom,
   ImageRun,
   Packer,
   Paragraph,
@@ -12,7 +14,10 @@ import {
   TableLayoutType,
   TableRow,
   TextRun,
+  TextWrappingSide,
+  TextWrappingType,
   VerticalAlign,
+  VerticalPositionRelativeFrom,
   WidthType,
 } from 'docx';
 import { ILLUSTRATION_ASSETS } from '../data/illustrations';
@@ -272,19 +277,66 @@ export async function exportWorksheetToDocx({
   });
   children.push(headerTable);
 
-  // 2. Title + Story Passage (+ optional Coloring Illustration on the right)
+  // 2. Title + Story Passage (+ optional floating Coloring Illustration on the right)
+  const titleChildren: Array<TextRun | ImageRun> = [
+    new TextRun({
+      text: worksheet.title,
+      font: FONT_DISPLAY,
+      size: titleHalfPt,
+      bold: true,
+      color: '020617',
+    }),
+  ];
+
+  if (loadedIllustration) {
+    const maxIlloPxW = 172;
+    const maxIlloPxH = 132;
+    const scale = Math.min(
+      maxIlloPxW / loadedIllustration.width,
+      maxIlloPxH / loadedIllustration.height
+    );
+    const illoW = Math.max(40, Math.round(loadedIllustration.width * scale));
+    const illoH = Math.max(30, Math.round(loadedIllustration.height * scale));
+
+    titleChildren.push(
+      new ImageRun({
+        data: loadedIllustration.data,
+        type: loadedIllustration.type,
+        transformation: { width: illoW, height: illoH },
+        floating: {
+          horizontalPosition: {
+            relative: HorizontalPositionRelativeFrom.MARGIN,
+            align: HorizontalPositionAlign.RIGHT,
+          },
+          verticalPosition: {
+            relative: VerticalPositionRelativeFrom.PARAGRAPH,
+            offset: 0,
+          },
+          wrap: {
+            type: TextWrappingType.SQUARE,
+            side: TextWrappingSide.LEFT,
+          },
+          margins: {
+            left: 180000,
+            bottom: 120000,
+            top: 0,
+            right: 0,
+          },
+        },
+        outline: {
+          type: 'solidFill',
+          solidFillType: 'rgb',
+          value: 'CBD5E1',
+          width: 9525, // 0.75pt border
+        },
+      })
+    );
+  }
+
   const storyParagraphs: Paragraph[] = [
     new Paragraph({
       spacing: { before: 140, after: worksheet.englishTitle && worksheet.language !== 'en' ? 40 : 120 },
-      children: [
-        new TextRun({
-          text: worksheet.title,
-          font: FONT_DISPLAY,
-          size: titleHalfPt,
-          bold: true,
-          color: '020617',
-        }),
-      ],
+      children: titleChildren,
     }),
   ];
 
@@ -325,82 +377,7 @@ export async function exportWorksheetToDocx({
     );
   });
 
-  if (loadedIllustration) {
-    const illoColWidthTwips = 2850; // ~1.98in
-    const textColWidthTwips = contentWidthTwips - illoColWidthTwips;
-    const maxIlloPxW = 172;
-    const maxIlloPxH = 132;
-    const scale = Math.min(
-      maxIlloPxW / loadedIllustration.width,
-      maxIlloPxH / loadedIllustration.height
-    );
-    const illoW = Math.max(40, Math.round(loadedIllustration.width * scale));
-    const illoH = Math.max(30, Math.round(loadedIllustration.height * scale));
-
-    const storyHeroTable = new Table({
-      width: { size: contentWidthTwips, type: WidthType.DXA },
-      layout: TableLayoutType.FIXED,
-      borders: NO_BORDERS,
-      rows: [
-        new TableRow({
-          children: [
-            new TableCell({
-              width: { size: textColWidthTwips, type: WidthType.DXA },
-              borders: NO_CELL_BORDERS,
-              margins: { top: 0, bottom: 0, left: 0, right: 200 },
-              children: storyParagraphs,
-            }),
-            new TableCell({
-              width: { size: illoColWidthTwips, type: WidthType.DXA },
-              borders: NO_CELL_BORDERS,
-              verticalAlign: VerticalAlign.TOP,
-              margins: { top: 140, bottom: 0, left: 0, right: 0 },
-              children: [
-                new Table({
-                  width: { size: illoColWidthTwips - 40, type: WidthType.DXA },
-                  layout: TableLayoutType.FIXED,
-                  borders: {
-                    top: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
-                    bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
-                    left: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
-                    right: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
-                    insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
-                    insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
-                  },
-                  rows: [
-                    new TableRow({
-                      children: [
-                        new TableCell({
-                          width: { size: illoColWidthTwips - 40, type: WidthType.DXA },
-                          margins: { top: 80, bottom: 80, left: 80, right: 80 },
-                          children: [
-                            new Paragraph({
-                              alignment: AlignmentType.CENTER,
-                              spacing: { before: 0, after: 0 },
-                              children: [
-                                new ImageRun({
-                                  data: loadedIllustration.data,
-                                  type: loadedIllustration.type,
-                                  transformation: { width: illoW, height: illoH },
-                                }),
-                              ],
-                            }),
-                          ],
-                        }),
-                      ],
-                    }),
-                  ],
-                }),
-              ],
-            }),
-          ],
-        }),
-      ],
-    });
-    children.push(storyHeroTable);
-  } else {
-    children.push(...storyParagraphs);
-  }
+  children.push(...storyParagraphs);
 
   // 3. Vocabulary Helper Box
   if (worksheet.vocabulary.length > 0) {
