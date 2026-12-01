@@ -70,6 +70,27 @@ export default function App() {
     styleEl.textContent = `@page { size: ${paperSize === 'a4' ? 'A4 portrait' : 'letter portrait'}; margin: 0.4in; }`;
   }, [paperSize]);
 
+  // Keep tab title & Print-to-PDF default filename synced to the active worksheet
+  useEffect(() => {
+    const languageName = getLanguageOption(worksheet.language).name;
+    const baseTitle = `StorySheet - ${languageName} - Level ${worksheet.difficulty} - ${worksheet.title.trim()}`;
+    document.title = baseTitle;
+
+    const handleBeforePrint = () => {
+      document.title = baseTitle.replace(/[<>:"/\\|?*]+/g, '').replace(/\s+/g, ' ').trim();
+    };
+    const handleAfterPrint = () => {
+      document.title = baseTitle;
+    };
+
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, [worksheet.language, worksheet.difficulty, worksheet.title]);
+
   const handleDifficultyChange = (level: DifficultyLevel) => {
     setDifficulty(level);
     const config = getDifficultyConfig(level);
