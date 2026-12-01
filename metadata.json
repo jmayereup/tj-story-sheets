@@ -1,0 +1,6 @@
+{
+  "name": "StorySheet",
+  "description": "Generate one-page printable reading comprehension worksheets for young children in English or a second language, with adjustable reading difficulty levels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
