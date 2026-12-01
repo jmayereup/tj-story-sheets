@@ -1,5 +1,18 @@
 import React, { useState } from 'react';
-import { BookOpen, Check, Eye, EyeOff, FileDown, Image as ImageIcon, Pencil, Printer } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  Eye,
+  EyeOff,
+  FileDown,
+  Flag,
+  Image as ImageIcon,
+  Loader2,
+  Pencil,
+  Printer,
+  Save,
+  Trash2,
+} from 'lucide-react';
 import {
   getDifficultyConfig,
   getLanguageOption,
@@ -28,6 +41,15 @@ interface PrintableWorksheetProps {
   isExportingDocx: boolean;
   onPrint: () => void;
   onDownloadDocx: () => void;
+  canEditSaved?: boolean;
+  hasUnsavedChanges?: boolean;
+  isSavingChanges?: boolean;
+  onSaveChanges?: () => void;
+  canFlag?: boolean;
+  isFlaggedByMe?: boolean;
+  onFlagSheet?: () => void;
+  canDelete?: boolean;
+  onDeleteSheet?: () => void;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -50,6 +72,15 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
   isExportingDocx,
   onPrint,
   onDownloadDocx,
+  canEditSaved = false,
+  hasUnsavedChanges = false,
+  isSavingChanges = false,
+  onSaveChanges,
+  canFlag = false,
+  isFlaggedByMe = false,
+  onFlagSheet,
+  canDelete = false,
+  onDeleteSheet,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -253,6 +284,50 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
             )}
             <span>Answer Key</span>
           </button>
+
+          {worksheet.pbId && canEditSaved && hasUnsavedChanges && onSaveChanges && (
+            <button
+              type="button"
+              onClick={onSaveChanges}
+              disabled={isSavingChanges}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-700 hover:bg-teal-800 text-white transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+            >
+              {isSavingChanges ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>{isSavingChanges ? 'Saving…' : 'Save Changes'}</span>
+            </button>
+          )}
+
+          {worksheet.pbId && canFlag && onFlagSheet && (
+            <button
+              type="button"
+              onClick={onFlagSheet}
+              disabled={isFlaggedByMe}
+              title={isFlaggedByMe ? 'You already flagged this sheet' : 'Flag for admin review'}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                isFlaggedByMe
+                  ? 'bg-amber-50 text-amber-800 border-amber-200 cursor-default'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-rose-300 hover:text-rose-700 cursor-pointer'
+              }`}
+            >
+              <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isFlaggedByMe ? 'Flagged' : 'Flag'}</span>
+            </button>
+          )}
+
+          {worksheet.pbId && canDelete && onDeleteSheet && (
+            <button
+              type="button"
+              onClick={onDeleteSheet}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white text-rose-700 border border-rose-200 hover:bg-rose-50 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Delete</span>
+            </button>
+          )}
         </div>
       </div>
 

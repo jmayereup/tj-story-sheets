@@ -5,9 +5,11 @@ import {
   LANGUAGES,
   TOPIC_PRESETS,
   getDifficultyConfig,
+  type AuthUser,
   type DifficultyLevel,
   type LanguageCode,
   type QuestionStyle,
+  type StorySheetQuota,
 } from '../types/worksheet';
 
 interface ControlSidebarProps {
@@ -31,6 +33,9 @@ interface ControlSidebarProps {
   errorMessage: string | null;
   onGenerate: () => void;
   onSurpriseGenerate: () => void;
+  currentUser: AuthUser | null;
+  quota: StorySheetQuota | null;
+  onOpenAuth: () => void;
 }
 
 export const ControlSidebar: React.FC<ControlSidebarProps> = ({
@@ -54,10 +59,19 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   errorMessage,
   onGenerate,
   onSurpriseGenerate,
+  currentUser,
+  quota,
+  onOpenAuth,
 }) => {
   const activeDiff = getDifficultyConfig(difficulty);
   const isSecondLanguage = language !== 'en';
   const quickLanguages = LANGUAGES.filter((l) => l.quickPick);
+  const quotaExhausted =
+    Boolean(currentUser) &&
+    quota !== null &&
+    !quota.unlimited &&
+    quota.remainingToday !== null &&
+    quota.remainingToday <= 0;
 
   return (
     <aside
@@ -229,7 +243,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             <button
               type="button"
               onClick={onSurpriseGenerate}
-              disabled={isGenerating}
+              disabled={isGenerating || quotaExhausted}
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 disabled:opacity-50 transition-colors"
             >
               <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -330,18 +344,64 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
           </div>
         )}
 
+        {/* Quota / Account Notice */}
+        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          {!currentUser ? (
+            <div className="flex items-center justify-between gap-2">
+              <span>Sign in to generate up to 2 free sheets/day.</span>
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="font-semibold text-teal-700 hover:text-teal-800 whitespace-nowrap cursor-pointer"
+              >
+                Sign in
+              </button>
+            </div>
+          ) : quota?.unlimited ? (
+            <div className="flex items-center justify-between gap-2 text-teal-800 font-medium">
+              <span>Admin account</span>
+              <span>Unlimited generation</span>
+            </div>
+          ) : quota ? (
+            <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-2 font-medium text-slate-800 tabular-nums">
+                <span>Daily free sheets</span>
+                <span className={quotaExhausted ? 'text-rose-700' : 'text-teal-700'}>
+                  {quota.remainingToday} of {quota.dailyLimit} remaining
+                </span>
+              </div>
+              {quotaExhausted && (
+                <p className="text-[11px] text-rose-700">
+                  Daily limit reached. Resets at{' '}
+                  {new Date(quota.resetAtUtc).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}{' '}
+                  ({new Date(quota.resetAtUtc).toLocaleDateString()}).
+                </p>
+              )}
+            </div>
+          ) : (
+            <span>Checking daily quota…</span>
+          )}
+        </div>
+
         {/* Primary Action */}
         <div className="pt-1">
           <button
             type="submit"
-            disabled={isGenerating}
-            className="w-full h-11 px-5 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:bg-teal-700/70 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            disabled={isGenerating || quotaExhausted}
+            className="w-full h-11 px-5 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:bg-teal-700/60 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
             {isGenerating ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 <span>Writing Your Worksheet...</span>
               </>
+            ) : !currentUser ? (
+              <span>Sign In &amp; Generate Worksheet</span>
+            ) : quotaExhausted ? (
+              <span>Daily Limit Reached (2 / 2)</span>
             ) : (
               <span>Generate New Worksheet</span>
             )}

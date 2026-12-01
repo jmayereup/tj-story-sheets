@@ -76,6 +76,11 @@ export interface WorksheetLabels {
 
 export interface Worksheet {
   id: string;
+  pbId?: string;
+  ownerId?: string;
+  created?: string;
+  updated?: string;
+  isSample?: boolean;
   title: string;
   englishTitle?: string;
   language: LanguageCode;
@@ -92,6 +97,51 @@ export interface Worksheet {
   labels: WorksheetLabels;
   questionsInEnglish: boolean;
   wordCount: number;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name?: string;
+  isAdmin: boolean;
+}
+
+export interface StorySheetQuota {
+  isAdmin: boolean;
+  unlimited: boolean;
+  dailyLimit: number | null;
+  usedToday: number;
+  remainingToday: number | null;
+  resetAtUtc: string;
+}
+
+export type FlagCategory =
+  | 'inappropriate'
+  | 'inaccurate'
+  | 'formatting'
+  | 'duplicate'
+  | 'other';
+
+export const FLAG_CATEGORIES: { value: FlagCategory; label: string }[] = [
+  { value: 'inappropriate', label: 'Inappropriate content' },
+  { value: 'inaccurate', label: 'Language / factual error' },
+  { value: 'formatting', label: 'Broken layout or formatting' },
+  { value: 'duplicate', label: 'Duplicate story sheet' },
+  { value: 'other', label: 'Other issue' },
+];
+
+export interface StorySheetFlag {
+  id: string;
+  storySheetId: string;
+  reportedById: string;
+  reporterEmail?: string;
+  reporterName?: string;
+  category: FlagCategory;
+  reason: string;
+  status: 'open' | 'dismissed' | 'resolved';
+  adminNote?: string;
+  created: string;
+  storySheet?: Worksheet;
 }
 
 export interface GenerateWorksheetRequest {
