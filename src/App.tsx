@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Printer } from 'lucide-react';
+import { FileDown, Printer } from 'lucide-react';
 import { ControlSidebar } from './components/ControlSidebar';
 import { PrintableWorksheet } from './components/PrintableWorksheet';
 import { SampleLibraryView } from './components/SampleLibraryView';
@@ -42,7 +42,6 @@ export default function App() {
   const [questionsInEnglish, setQuestionsInEnglish] = useState<boolean>(false);
   const [includeVocabulary, setIncludeVocabulary] = useState<boolean>(true);
   const [includeEnglishHints, setIncludeEnglishHints] = useState<boolean>(true);
-  const [includeDrawingPrompt, setIncludeDrawingPrompt] = useState<boolean>(true);
   const [primaryLines, setPrimaryLines] = useState<boolean>(true);
 
   // Sheet presentation controls
@@ -56,6 +55,7 @@ export default function App() {
   const [worksheet, setWorksheet] = useState<Worksheet>(SAMPLE_WORKSHEETS[0]);
   const [recentSheets, setRecentSheets] = useState<Worksheet[]>([SAMPLE_WORKSHEETS[0]]);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [isExportingDocx, setIsExportingDocx] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Sync @page print size dynamically when switching US Letter / A4
@@ -117,7 +117,6 @@ export default function App() {
       questionsInEnglish: language !== 'en' ? questionsInEnglish : false,
       includeVocabulary,
       includeEnglishHints: language !== 'en' ? includeEnglishHints : false,
-      includeDrawingPrompt,
     };
 
     try {
@@ -158,7 +157,6 @@ export default function App() {
     setTopic(sample.topic);
     setQuestionsInEnglish(sample.questionsInEnglish);
     setIncludeVocabulary(sample.vocabulary.length > 0);
-    setIncludeDrawingPrompt(Boolean(sample.drawingPrompt));
     setPrimaryLines(getDifficultyConfig(sample.difficulty).defaultPrimaryLines);
     setErrorMessage(null);
     setRecentSheets((prev) => [sample, ...prev.filter((w) => w.id !== sample.id)].slice(0, 5));
@@ -179,6 +177,29 @@ export default function App() {
       return;
     }
     window.print();
+  };
+
+  const handleDownloadDocx = async () => {
+    if (isExportingDocx) return;
+    setIsExportingDocx(true);
+    setErrorMessage(null);
+    try {
+      const { exportWorksheetToDocx } = await import('./utils/exportDocx');
+      await exportWorksheetToDocx({
+        worksheet,
+        paperSize,
+        fontSize,
+        primaryLines,
+        showIllustration,
+        includeAnswerKey: printAnswerKey,
+      });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Could not export the worksheet to DOCX.'
+      );
+    } finally {
+      setIsExportingDocx(false);
+    }
   };
 
   const handleUpdateWorksheet = (updated: Worksheet) => {
@@ -240,8 +261,17 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: 1 Primary CTA */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Export & Print CTAs */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleDownloadDocx()}
+              disabled={isExportingDocx || isGenerating}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isExportingDocx ? 'Exporting…' : 'Download DOCX'}</span>
+            </button>
             <button
               type="button"
               onClick={handlePrint}
@@ -332,8 +362,6 @@ export default function App() {
               onIncludeVocabularyChange={setIncludeVocabulary}
               includeEnglishHints={includeEnglishHints}
               onIncludeEnglishHintsChange={setIncludeEnglishHints}
-              includeDrawingPrompt={includeDrawingPrompt}
-              onIncludeDrawingPromptChange={setIncludeDrawingPrompt}
               primaryLines={primaryLines}
               onPrimaryLinesChange={setPrimaryLines}
               isGenerating={isGenerating}
@@ -357,7 +385,9 @@ export default function App() {
               printAnswerKey={printAnswerKey}
               onPrintAnswerKeyChange={setPrintAnswerKey}
               isGenerating={isGenerating}
+              isExportingDocx={isExportingDocx}
               onPrint={handlePrint}
+              onDownloadDocx={() => void handleDownloadDocx()}
             />
           </div>
         </main>

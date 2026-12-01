@@ -41,7 +41,6 @@ export const SAMPLE_WORKSHEETS: Worksheet[] = [
         writingLines: 2,
       },
     ],
-    drawingPrompt: 'Draw Pip and Milo sharing berries under the big oak tree.',
     parentNote:
       'Invite your child to point out the quotation marks when Milo speaks, and ask what kind of snack they would bring to a forest picnic.',
     labels: {
@@ -96,7 +95,6 @@ export const SAMPLE_WORKSHEETS: Worksheet[] = [
         writingLines: 2,
       },
     ],
-    drawingPrompt: 'Dibuja a Sofía regando sus tres girasoles en el jardín.',
     parentNote:
       'Review the four vocabulary words aloud before reading. Ask your child to spot the color words (azul, amarillas, verdes, rojas) inside the passage.',
     labels: {
@@ -149,7 +147,6 @@ export const SAMPLE_WORKSHEETS: Worksheet[] = [
         writingLines: 2,
       },
     ],
-    drawingPrompt: 'Draw Sam inside his cardboard rocket ship.',
     parentNote:
       'Practice counting backward from three together with lively voices. For early writers, let your child trace or dictate their answer for question 3.',
     labels: {
@@ -274,7 +271,6 @@ export const SAMPLE_WORKSHEETS: Worksheet[] = [
         writingLines: 2,
       },
     ],
-    drawingPrompt: 'Draw the sea turtle and striped fish playing hide-and-seek.',
     parentNote:
       'This bilingual format uses Mandarin for the story with pinyin hints and English questions—ideal for heritage learners or early immersion practice.',
     labels: {

@@ -25,8 +25,6 @@ interface ControlSidebarProps {
   onIncludeVocabularyChange: (value: boolean) => void;
   includeEnglishHints: boolean;
   onIncludeEnglishHintsChange: (value: boolean) => void;
-  includeDrawingPrompt: boolean;
-  onIncludeDrawingPromptChange: (value: boolean) => void;
   primaryLines: boolean;
   onPrimaryLinesChange: (value: boolean) => void;
   isGenerating: boolean;
@@ -50,8 +48,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   onIncludeVocabularyChange,
   includeEnglishHints,
   onIncludeEnglishHintsChange,
-  includeDrawingPrompt,
-  onIncludeDrawingPromptChange,
   primaryLines,
   onPrimaryLinesChange,
   isGenerating,
@@ -319,16 +315,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
                 className="h-4 w-4 rounded border-slate-300 accent-teal-700"
               />
               <span>Include helpful vocabulary box</span>
-            </label>
-
-            <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={includeDrawingPrompt}
-                onChange={(e) => onIncludeDrawingPromptChange(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 accent-teal-700"
-              />
-              <span>Include drawing box at bottom</span>
             </label>
           </div>
         </div>

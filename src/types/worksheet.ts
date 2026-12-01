@@ -81,10 +81,12 @@ export interface Worksheet {
   difficulty: DifficultyLevel;
   topic: string;
   illustrationTheme: IllustrationTheme;
+  illustrationUrl?: string;
+  illustrationAlt?: string;
+  useCustomIllustration?: boolean;
   paragraphs: string[];
   vocabulary: VocabularyItem[];
   questions: WorksheetQuestion[];
-  drawingPrompt?: string;
   parentNote: string;
   labels: WorksheetLabels;
   questionsInEnglish: boolean;
@@ -99,7 +101,6 @@ export interface GenerateWorksheetRequest {
   questionsInEnglish: boolean;
   includeVocabulary: boolean;
   includeEnglishHints: boolean;
-  includeDrawingPrompt: boolean;
 }
 
 export const LANGUAGES: LanguageOption[] = [

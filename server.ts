@@ -33,6 +33,107 @@ const VALID_LANGUAGES = new Set<LanguageCode>([
 const VALID_THEMES = new Set<IllustrationTheme>(['woodland', 'space', 'garden', 'ocean']);
 const VALID_STYLES = new Set<QuestionStyle>(['mixed', 'multiple_choice', 'short_answer']);
 
+const SAMPLE_IMAGE_FILES: Record<IllustrationTheme, string> = {
+  woodland: 'illo_woodland_animals_1796100334334.jpg',
+  space: 'illo_space_explorer_1796100335678.jpg',
+  garden: 'illo_garden_kitchen_1796100336233.jpg',
+  ocean: 'illo_ocean_friends_1796100336192.jpg',
+};
+
+const sampleImageBase64Cache = new Map<IllustrationTheme, string>();
+
+function getSampleReferenceImage(theme: IllustrationTheme): { data: string; mimeType: string } | null {
+  const cached = sampleImageBase64Cache.get(theme);
+  if (cached) {
+    return { data: cached, mimeType: 'image/jpeg' };
+  }
+  const filePath = path.resolve(__dirname, 'src', 'assets', 'images', SAMPLE_IMAGE_FILES[theme]);
+  if (!fs.existsSync(filePath)) {
+    return null;
+  }
+  const base64 = fs.readFileSync(filePath).toString('base64');
+  sampleImageBase64Cache.set(theme, base64);
+  return { data: base64, mimeType: 'image/jpeg' };
+}
+
+async function generateStoryIllustration(
+  ai: GoogleGenAI,
+  sceneDescription: string,
+  theme: IllustrationTheme
+): Promise<string | undefined> {
+  const primaryRef = getSampleReferenceImage(theme);
+  const secondaryTheme: IllustrationTheme = theme === 'woodland' ? 'garden' : 'woodland';
+  const secondaryRef = getSampleReferenceImage(secondaryTheme);
+
+  const stylePrompt = [
+    'Create a brand-new black-and-white children’s storybook coloring-page line illustration depicting ONLY the following scene:',
+    `Scene: ${sceneDescription}`,
+    '',
+    'CRITICAL STYLE REQUIREMENTS (match the attached reference illustration style exactly):',
+    '- Pure crisp black ink line art on a pure solid white background (#FFFFFF).',
+    '- Classic hand-drawn pen-and-ink children’s picture book coloring-page aesthetic with clean, varied line weights and charming, friendly, whimsical characters.',
+    '- Strictly black lines on white only: NO color, NO gray shading washes, NO gradients, NO halftones, NO solid black background.',
+    '- Clean, open shapes suitable for a young child to color in with crayons or colored pencils on a printed worksheet.',
+    '- Centered 4:3 horizontal composition with generous white breathing room around all edges and NO rectangular border or frame.',
+    '- NO text, letters, numbers, labels, or watermarks anywhere in the image.',
+    '- Do NOT copy the characters or objects from the reference images unless they are explicitly part of the requested scene above; use the reference images strictly for line-art style consistency.',
+  ].join('\n');
+
+  const contents: Array<
+    { text: string } | { inlineData: { data: string; mimeType: string } }
+  > = [];
+
+  if (primaryRef) {
+    contents.push({ inlineData: primaryRef });
+  }
+  if (secondaryRef) {
+    contents.push({ inlineData: secondaryRef });
+  }
+  contents.push({ text: stylePrompt });
+
+  const imageRequestConfig = {
+    responseModalities: ['IMAGE'],
+    imageConfig: {
+      aspectRatio: '4:3',
+      imageSize: '1K',
+    },
+  };
+
+  const response = await (async () => {
+    try {
+      return await generateWithRetry(() =>
+        ai.models.generateContent({
+          model: 'gemini-3.1-flash-image',
+          contents,
+          config: imageRequestConfig,
+        })
+      );
+    } catch (primaryErr) {
+      const msg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+      if (/503|UNAVAILABLE|overloaded|high demand|429|RESOURCE_EXHAUSTED/i.test(msg)) {
+        return await generateWithRetry(() =>
+          ai.models.generateContent({
+            model: 'gemini-3.1-flash-lite-image',
+            contents,
+            config: imageRequestConfig,
+          })
+        );
+      }
+      throw primaryErr;
+    }
+  })();
+
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  for (const part of parts) {
+    if (part.inlineData?.data) {
+      const mimeType = part.inlineData.mimeType || 'image/png';
+      return `data:${mimeType};base64,${part.inlineData.data}`;
+    }
+  }
+
+  return undefined;
+}
+
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -116,12 +217,6 @@ function buildPrompt(req: GenerateWorksheetRequest): {
       : `Include exactly 4 helpful words taken directly from the story. For each item, set "word" to the word in ${lang.name} and "meaning" to a very short kid-friendly definition in ${lang.name} (3 to 7 words).`
     : 'Return an empty array [] for vocabulary.';
 
-  const drawingInstruction = req.includeDrawingPrompt
-    ? `Include a cheerful, 1-line "drawingPrompt" in ${
-        isSecondLanguage && req.questionsInEnglish ? 'English' : lang.name
-      } (max 12 words) inviting the child to draw a specific moment from the story.`
-    : 'Set "drawingPrompt" to an empty string "".';
-
   const lengthRule =
     req.language === 'zh' || req.language === 'ja'
       ? `For ${lang.name}, adjust length to roughly ${Math.round(diff.minWords * 1.4)}–${Math.round(
@@ -134,6 +229,7 @@ function buildPrompt(req: GenerateWorksheetRequest): {
     'Every story must be warm, wholesome, concrete, imaginative, and strictly appropriate for young children.',
     'CRITICAL ONE-PAGE CONSTRAINT: Keep paragraphs crisp, questions concise, and multiple-choice options short (3–9 words each) so the entire assignment fits neatly on one single printed page with generous writing space.',
     'Choose illustrationTheme as the single closest match from: "woodland", "space", "garden", or "ocean".',
+    'Always provide "illustrationPrompt" in clear English: a concrete 1–2 sentence visual description of the most charming scene from your story (main character(s), action, and 2–3 specific setting details) for a black-and-white storybook coloring illustration with no text.',
   ].join('\n');
 
   const userPrompt = [
@@ -145,7 +241,6 @@ function buildPrompt(req: GenerateWorksheetRequest): {
     questionLangInstruction,
     styleInstruction,
     vocabInstruction,
-    drawingInstruction,
     isSecondLanguage
       ? `Also provide "englishTitle" (English translation of the story title) and a brief 1–2 sentence "parentNote" in English explaining how a parent can read this aloud or discuss it with their child.`
       : `Set "englishTitle" to "" and provide a brief 1–2 sentence "parentNote" with one warm reading-together tip for parents.`,
@@ -179,7 +274,6 @@ async function startServer() {
       const questionsInEnglish = Boolean(body.questionsInEnglish) && language !== 'en';
       const includeVocabulary = body.includeVocabulary !== false;
       const includeEnglishHints = body.includeEnglishHints !== false;
-      const includeDrawingPrompt = body.includeDrawingPrompt !== false;
 
       const normalizedReq: GenerateWorksheetRequest = {
         language,
@@ -189,7 +283,6 @@ async function startServer() {
         questionsInEnglish,
         includeVocabulary,
         includeEnglishHints,
-        includeDrawingPrompt,
       };
 
       const ai = getGeminiClient();
@@ -213,6 +306,11 @@ async function startServer() {
             illustrationTheme: {
               type: Type.STRING,
               description: 'One of: woodland, space, garden, ocean.',
+            },
+            illustrationPrompt: {
+              type: Type.STRING,
+              description:
+                'Concise 1-2 sentence English visual scene description of the main moment from this story for a black-and-white children’s storybook coloring illustration (no text in image).',
             },
             paragraphs: {
               type: Type.ARRAY,
@@ -254,10 +352,6 @@ async function startServer() {
                 required: ['type', 'prompt', 'answer'],
               },
             },
-            drawingPrompt: {
-              type: Type.STRING,
-              description: 'Short drawing prompt or empty string if omitted.',
-            },
             parentNote: {
               type: Type.STRING,
               description: 'Helpful 1-2 sentence tip for parents reviewing the worksheet.',
@@ -266,6 +360,7 @@ async function startServer() {
           required: [
             'title',
             'illustrationTheme',
+            'illustrationPrompt',
             'paragraphs',
             'vocabulary',
             'questions',
@@ -310,6 +405,7 @@ async function startServer() {
         title: string;
         englishTitle?: string;
         illustrationTheme?: string;
+        illustrationPrompt?: string;
         paragraphs: string[];
         vocabulary?: { word: string; meaning: string; pronunciation?: string }[];
         questions: {
@@ -318,7 +414,6 @@ async function startServer() {
           options?: string[];
           answer: string;
         }[];
-        drawingPrompt?: string;
         parentNote?: string;
       };
 
@@ -338,6 +433,17 @@ async function startServer() {
       const illustrationTheme: IllustrationTheme = VALID_THEMES.has(rawTheme)
         ? rawTheme
         : inferFallbackTheme(normalizedReq.topic);
+
+      const sceneDescription =
+        String(parsed.illustrationPrompt ?? '').trim() ||
+        `${String(parsed.englishTitle || parsed.title || '').trim()}: ${normalizedReq.topic}`;
+
+      let illustrationUrl: string | undefined;
+      try {
+        illustrationUrl = await generateStoryIllustration(ai, sceneDescription, illustrationTheme);
+      } catch (imgErr) {
+        console.warn('Story illustration generation failed, falling back to theme sample:', imgErr);
+      }
 
       const safeQuestions = (Array.isArray(parsed.questions) ? parsed.questions : [])
         .slice(0, 5)
@@ -395,13 +501,14 @@ async function startServer() {
         difficulty,
         topic: normalizedReq.topic,
         illustrationTheme,
+        illustrationUrl,
+        illustrationAlt: illustrationUrl
+          ? `Black ink line illustration: ${sceneDescription}`
+          : undefined,
+        useCustomIllustration: illustrationUrl ? true : undefined,
         paragraphs: safeParagraphs,
         vocabulary: safeVocab,
         questions: safeQuestions,
-        drawingPrompt:
-          includeDrawingPrompt && parsed.drawingPrompt
-            ? String(parsed.drawingPrompt).trim()
-            : undefined,
         parentNote:
           String(parsed.parentNote ?? '').trim() ||
           'Read the story aloud once together, then invite your child to answer the questions at their own pace.',

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, Check, Eye, EyeOff, Image as ImageIcon, Pencil, Printer } from 'lucide-react';
+import { BookOpen, Check, Eye, EyeOff, FileDown, Image as ImageIcon, Pencil, Printer } from 'lucide-react';
 import {
   getDifficultyConfig,
   getLanguageOption,
@@ -25,7 +25,9 @@ interface PrintableWorksheetProps {
   printAnswerKey: boolean;
   onPrintAnswerKeyChange: (value: boolean) => void;
   isGenerating: boolean;
+  isExportingDocx: boolean;
   onPrint: () => void;
+  onDownloadDocx: () => void;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -45,7 +47,9 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
   printAnswerKey,
   onPrintAnswerKeyChange,
   isGenerating,
+  isExportingDocx,
   onPrint,
+  onDownloadDocx,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -53,9 +57,17 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
   const lang = getLanguageOption(worksheet.language);
   const diff = getDifficultyConfig(worksheet.difficulty);
   const illustration = ILLUSTRATION_ASSETS[worksheet.illustrationTheme] ?? ILLUSTRATION_ASSETS.woodland;
-  const imageFailed = failedImages[illustration.src];
+  const hasCustomIllustration = Boolean(worksheet.illustrationUrl);
+  const isUsingCustomIllustration =
+    hasCustomIllustration && worksheet.useCustomIllustration !== false;
+  const activeIllustrationSrc = isUsingCustomIllustration
+    ? worksheet.illustrationUrl!
+    : illustration.src;
+  const activeIllustrationAlt = isUsingCustomIllustration
+    ? worksheet.illustrationAlt || `Black ink line illustration for ${worksheet.title}`
+    : illustration.alt;
+  const imageFailed = failedImages[activeIllustrationSrc];
 
-  const isCompactMode = worksheet.questions.length >= 4 && Boolean(worksheet.drawingPrompt);
   const passageTextClass =
     fontSize === 'large'
       ? 'text-[16px] leading-[1.72]'
@@ -87,7 +99,22 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
   };
 
   const handleIllustrationChange = (theme: IllustrationTheme) => {
-    onUpdateWorksheet({ ...worksheet, illustrationTheme: theme });
+    onUpdateWorksheet({
+      ...worksheet,
+      illustrationTheme: theme,
+      useCustomIllustration: false,
+    });
+    if (!showIllustration) {
+      onShowIllustrationChange(true);
+    }
+  };
+
+  const handleSelectCustomIllustration = () => {
+    if (!worksheet.illustrationUrl) return;
+    onUpdateWorksheet({
+      ...worksheet,
+      useCustomIllustration: true,
+    });
     if (!showIllustration) {
       onShowIllustrationChange(true);
     }
@@ -214,8 +241,24 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
           <ImageIcon className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
           <span className="font-medium text-slate-800">Coloring Header:</span>
           <div className="flex flex-wrap items-center gap-1">
+            {hasCustomIllustration && (
+              <button
+                type="button"
+                onClick={handleSelectCustomIllustration}
+                className={`px-2 py-1 rounded transition-colors whitespace-nowrap ${
+                  showIllustration && isUsingCustomIllustration
+                    ? 'bg-slate-900 text-white font-medium'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                Story Art
+              </button>
+            )}
             {ILLUSTRATION_LIST.map((item) => {
-              const active = showIllustration && worksheet.illustrationTheme === item.theme;
+              const active =
+                showIllustration &&
+                !isUsingCustomIllustration &&
+                worksheet.illustrationTheme === item.theme;
               return (
                 <button
                   key={item.theme}
@@ -261,10 +304,10 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
           >
             <div className="w-10 h-10 rounded-full border-2 border-slate-200 border-t-teal-700 animate-spin mb-3" />
             <p className="font-display text-lg font-semibold text-slate-900">
-              Crafting your one-page reading sheet
+              Crafting your one-page reading sheet &amp; illustration
             </p>
             <p className="mt-1 text-xs text-slate-600">
-              Balancing vocabulary, sentence length, and comprehension questions for {diff.ageRange}.
+              Writing the story, comprehension questions, and matching coloring illustration for {diff.ageRange}.
             </p>
           </div>
         )}
@@ -343,11 +386,11 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 <div className="w-44 sm:w-48 shrink-0 self-center sm:self-start border border-slate-200 rounded-md p-2 bg-white">
                   {!imageFailed ? (
                     <img
-                      src={illustration.src}
-                      alt={illustration.alt}
+                      src={activeIllustrationSrc}
+                      alt={activeIllustrationAlt}
                       referrerPolicy="no-referrer"
                       onError={() =>
-                        setFailedImages((prev) => ({ ...prev, [illustration.src]: true }))
+                        setFailedImages((prev) => ({ ...prev, [activeIllustrationSrc]: true }))
                       }
                       className="w-full aspect-[4/3] object-contain"
                     />
@@ -385,12 +428,12 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
             )}
 
             {/* Comprehension Questions */}
-            <div className={isCompactMode ? 'mt-4' : 'mt-5'}>
+            <div className="mt-5">
               <h3 className="text-sm font-bold text-slate-950 pb-1.5 border-b border-slate-300">
                 {worksheet.labels.questions}
               </h3>
 
-              <ol className={isCompactMode ? 'mt-3 space-y-3' : 'mt-3.5 space-y-4'}>
+              <ol className="mt-3.5 space-y-4">
                 {worksheet.questions.map((question, qIndex) => (
                   <li key={question.id} className="text-[13.5px] text-slate-900">
                     <div className="flex items-start gap-2 font-medium text-slate-950">
@@ -440,7 +483,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                     ) : (
                       <div className="mt-1.5 ml-5">
                         {Array.from({
-                          length: isCompactMode ? 1 : question.writingLines ?? 2,
+                          length: question.writingLines ?? 2,
                         }).map((_, lineIdx) => (
                           <div
                             key={lineIdx}
@@ -455,32 +498,6 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 ))}
               </ol>
             </div>
-
-            {/* Optional Drawing Box */}
-            {worksheet.drawingPrompt && (
-              <div className={isCompactMode ? 'mt-4' : 'mt-5'}>
-                <div className="text-[12.5px] font-semibold text-slate-900 mb-1.5">
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      value={worksheet.drawingPrompt}
-                      onChange={(e) =>
-                        onUpdateWorksheet({ ...worksheet, drawingPrompt: e.target.value })
-                      }
-                      aria-label="Drawing prompt"
-                      className="w-full text-[12.5px] bg-teal-50/50 border border-teal-300 rounded px-1.5 py-0.5 focus:outline-none"
-                    />
-                  ) : (
-                    worksheet.drawingPrompt
-                  )}
-                </div>
-                <div
-                  className={`w-full border border-slate-400 rounded-md bg-white ${
-                    isCompactMode ? 'h-24' : 'h-32'
-                  }`}
-                />
-              </div>
-            )}
           </div>
 
           {/* Quiet Completion Footer */}
@@ -535,7 +552,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                   onChange={(e) => onPrintAnswerKeyChange(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300 accent-teal-700"
                 />
-                <span>Print answer key as Page 2</span>
+                <span>Include answer key as Page 2 (Print &amp; DOCX)</span>
               </label>
             </div>
 
@@ -563,8 +580,17 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
         )}
       </div>
 
-      {/* Bottom Quick Print Bar for Mobile / Convenience */}
-      <div className="no-print mt-5 flex justify-end lg:hidden">
+      {/* Bottom Quick Print & Export Bar for Mobile / Convenience */}
+      <div className="no-print mt-5 flex justify-end gap-2 lg:hidden">
+        <button
+          type="button"
+          onClick={onDownloadDocx}
+          disabled={isExportingDocx || isGenerating}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-semibold transition-colors disabled:opacity-60"
+        >
+          <FileDown className="w-4 h-4" aria-hidden="true" />
+          <span>{isExportingDocx ? 'Exporting…' : 'Download DOCX'}</span>
+        </button>
         <button
           type="button"
           onClick={onPrint}
