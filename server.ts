@@ -29,6 +29,7 @@ const VALID_LANGUAGES = new Set<LanguageCode>([
   'zh',
   'ja',
   'ko',
+  'th',
 ]);
 const VALID_THEMES = new Set<IllustrationTheme>(['woodland', 'space', 'garden', 'ocean']);
 const VALID_STYLES = new Set<QuestionStyle>(['mixed', 'multiple_choice', 'short_answer']);
@@ -156,6 +157,18 @@ function countWords(paragraphs: string[], language: LanguageCode): number {
     const cleaned = joined.replace(/[\s\p{P}]/gu, '');
     return cleaned.length;
   }
+  if (language === 'th') {
+    if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+      const segmenter = new Intl.Segmenter('th', { granularity: 'word' });
+      let count = 0;
+      for (const part of segmenter.segment(joined)) {
+        if (part.isWordLike) count++;
+      }
+      return count;
+    }
+    const cleaned = joined.replace(/[\s\p{P}]/gu, '');
+    return Math.round(cleaned.length / 4);
+  }
   return joined.split(/\s+/).filter(Boolean).length;
 }
 
@@ -213,7 +226,7 @@ function buildPrompt(req: GenerateWorksheetRequest): {
 
   const vocabInstruction = req.includeVocabulary
     ? isSecondLanguage && req.includeEnglishHints
-      ? `Include exactly 4 helpful words taken directly from the ${lang.name} story. For each item, set "word" to the word in ${lang.name}, set "meaning" to a short, clear English translation/gloss (3 to 7 words), and for Chinese or Japanese include pinyin/romaji in "pronunciation".`
+      ? `Include exactly 4 helpful words taken directly from the ${lang.name} story. For each item, set "word" to the word in ${lang.name}, set "meaning" to a short, clear English translation/gloss (3 to 7 words), and for Chinese, Japanese, or Thai include pinyin/romaji/romanization in "pronunciation".`
       : `Include exactly 4 helpful words taken directly from the story. For each item, set "word" to the word in ${lang.name} and "meaning" to a very short kid-friendly definition in ${lang.name} (3 to 7 words).`
     : 'Return an empty array [] for vocabulary.';
 
@@ -234,7 +247,7 @@ function buildPrompt(req: GenerateWorksheetRequest): {
 
   const userPrompt = [
     `Create a one-page printable reading comprehension worksheet.`,
-    `Story Language: ${lang.name} (${lang.nativeName})`,
+    `Story Language: ${lang.name} (${lang.nativeName}). Write the story title and ALL story paragraphs in ${lang.name}.`,
     `Difficulty: ${diff.guidanceForModel}`,
     lengthRule,
     `Topic / Story Seed: ${req.topic.trim() || 'A gentle everyday adventure for young children'}`,

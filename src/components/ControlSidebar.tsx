@@ -86,7 +86,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             <label htmlFor="language-select" className="text-sm font-semibold text-slate-900">
               Reading Language
             </label>
-            <span className="text-xs text-slate-500">9 languages</span>
+            <span className="text-xs text-slate-500">{LANGUAGES.length} languages</span>
           </div>
 
           <div className="grid grid-cols-4 gap-1.5 mb-2.5">

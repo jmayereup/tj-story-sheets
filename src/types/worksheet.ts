@@ -7,7 +7,8 @@ export type LanguageCode =
   | 'pt'
   | 'zh'
   | 'ja'
-  | 'ko';
+  | 'ko'
+  | 'th';
 
 export type DifficultyLevel = 1 | 2 | 3 | 4 | 5;
 
@@ -232,6 +233,20 @@ export const LANGUAGES: LanguageOption[] = [
       drawPromptPrefix: '그림 그리기',
       checkRead: '이야기를 읽었어요',
       checkAnswers: '답을 확인했어요',
+    },
+  },
+  {
+    code: 'th',
+    name: 'Thai',
+    nativeName: 'ภาษาไทย',
+    defaultLabels: {
+      name: 'ชื่อ',
+      date: 'วันที่',
+      vocabulary: 'คำศัพท์น่ารู้',
+      questions: 'คำถามจากการอ่าน',
+      drawPromptPrefix: 'วาดภาพ',
+      checkRead: 'ฉันอ่านเรื่องจบแล้ว',
+      checkAnswers: 'ฉันตรวจคำตอบแล้ว',
     },
   },
 ];
