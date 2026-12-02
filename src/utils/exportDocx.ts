@@ -36,6 +36,7 @@ export interface ExportDocxOptions {
   paperSize: PaperSize;
   fontSize: PrintFontSize;
   primaryLines: boolean;
+  extraReadingSpacing: boolean;
   includeVocabulary: boolean;
   showIllustration: boolean;
   includeAnswerKey: boolean;
@@ -156,6 +157,7 @@ export async function exportWorksheetToDocx({
   paperSize,
   fontSize,
   primaryLines,
+  extraReadingSpacing,
   includeVocabulary,
   showIllustration,
   includeAnswerKey,
@@ -360,12 +362,19 @@ export async function exportWorksheetToDocx({
   }
 
   worksheet.paragraphs.forEach((paragraph, idx) => {
+    const isLast = idx === worksheet.paragraphs.length - 1;
     storyParagraphs.push(
       new Paragraph({
         spacing: {
           before: 0,
-          after: idx === worksheet.paragraphs.length - 1 ? 60 : 110,
-          line: fontSize === 'large' ? 320 : 290,
+          after: extraReadingSpacing ? (isLast ? 80 : 160) : isLast ? 60 : 110,
+          line: extraReadingSpacing
+            ? fontSize === 'large'
+              ? 620
+              : 580
+            : fontSize === 'large'
+              ? 320
+              : 290,
         },
         children: [
           new TextRun({
@@ -600,8 +609,24 @@ export async function exportWorksheetToDocx({
     }
   });
 
+  // Tip below questions
+  children.push(
+    new Paragraph({
+      spacing: { before: 120, after: 40 },
+      children: [
+        new TextRun({
+          text: 'Tip: Finished early? Try drawing a picture of the story or writing your own translation!',
+          font: FONT_BODY,
+          size: 18,
+          italics: true,
+          color: '475569',
+        }),
+      ],
+    })
+  );
+
   // 5. Quiet Completion Footer
-  const footerLeftWidth = Math.round(contentWidthTwips * 0.72);
+  const footerLeftWidth = Math.round(contentWidthTwips * 0.55);
   children.push(
     new Paragraph({ spacing: { before: 140, after: 0 }, children: [] }),
     new Table({
@@ -645,7 +670,7 @@ export async function exportWorksheetToDocx({
                   spacing: { before: 0, after: 0 },
                   children: [
                     new TextRun({
-                      text: `StorySheet · ${diff.label}`,
+                      text: `More worksheets at read.teacherjake.com · ${diff.label}`,
                       font: FONT_BODY,
                       size: 17,
                       color: '64748B',

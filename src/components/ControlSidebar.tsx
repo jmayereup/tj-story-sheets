@@ -29,6 +29,8 @@ interface ControlSidebarProps {
   onIncludeEnglishHintsChange: (value: boolean) => void;
   primaryLines: boolean;
   onPrimaryLinesChange: (value: boolean) => void;
+  extraReadingSpacing: boolean;
+  onExtraReadingSpacingChange: (value: boolean) => void;
   isGenerating: boolean;
   errorMessage: string | null;
   onGenerate: () => void;
@@ -55,6 +57,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   onIncludeEnglishHintsChange,
   primaryLines,
   onPrimaryLinesChange,
+  extraReadingSpacing,
+  onExtraReadingSpacingChange,
   isGenerating,
   errorMessage,
   onGenerate,
@@ -329,6 +333,16 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
                 className="h-4 w-4 rounded border-slate-300 accent-teal-700"
               />
               <span>Include helpful vocabulary box</span>
+            </label>
+
+            <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={extraReadingSpacing}
+                onChange={(e) => onExtraReadingSpacingChange(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 accent-teal-700"
+              />
+              <span>Extra line spacing in reading (for translations)</span>
             </label>
           </div>
         </div>

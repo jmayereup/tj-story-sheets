@@ -77,6 +77,7 @@ export default function App() {
   const [includeVocabulary, setIncludeVocabulary] = useState<boolean>(true);
   const [includeEnglishHints, setIncludeEnglishHints] = useState<boolean>(true);
   const [primaryLines, setPrimaryLines] = useState<boolean>(true);
+  const [extraReadingSpacing, setExtraReadingSpacing] = useState<boolean>(false);
 
   // Sheet presentation controls
   const [paperSize, setPaperSize] = useState<PaperSize>('letter');
@@ -333,6 +334,7 @@ export default function App() {
         paperSize,
         fontSize,
         primaryLines,
+        extraReadingSpacing,
         includeVocabulary,
         showIllustration,
         includeAnswerKey: printAnswerKey,
@@ -646,6 +648,8 @@ export default function App() {
               onIncludeEnglishHintsChange={setIncludeEnglishHints}
               primaryLines={primaryLines}
               onPrimaryLinesChange={setPrimaryLines}
+              extraReadingSpacing={extraReadingSpacing}
+              onExtraReadingSpacingChange={setExtraReadingSpacing}
               isGenerating={isGenerating}
               errorMessage={errorMessage}
               onGenerate={() => void runGeneration()}
@@ -663,6 +667,7 @@ export default function App() {
               fontSize={fontSize}
               onFontSizeChange={setFontSize}
               primaryLines={primaryLines}
+              extraReadingSpacing={extraReadingSpacing}
               includeVocabulary={includeVocabulary}
               showIllustration={showIllustration}
               onShowIllustrationChange={setShowIllustration}

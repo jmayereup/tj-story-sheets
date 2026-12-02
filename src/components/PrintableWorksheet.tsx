@@ -31,6 +31,7 @@ interface PrintableWorksheetProps {
   fontSize: PrintFontSize;
   onFontSizeChange: (size: PrintFontSize) => void;
   primaryLines: boolean;
+  extraReadingSpacing: boolean;
   includeVocabulary: boolean;
   showIllustration: boolean;
   onShowIllustrationChange: (show: boolean) => void;
@@ -63,6 +64,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
   fontSize,
   onFontSizeChange,
   primaryLines,
+  extraReadingSpacing,
   includeVocabulary,
   showIllustration,
   onShowIllustrationChange,
@@ -101,12 +103,20 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
     : illustration.alt;
   const imageFailed = failedImages[activeIllustrationSrc];
 
-  const passageTextClass =
+  const passageSizeClass =
     fontSize === 'large'
-      ? 'text-[16px] leading-[1.72]'
+      ? 'text-[16px]'
       : worksheet.difficulty <= 2
-        ? 'text-[15px] leading-[1.68]'
-        : 'text-[13.5px] leading-[1.62]';
+        ? 'text-[15px]'
+        : 'text-[13.5px]';
+
+  const passageLeadingClass = extraReadingSpacing
+    ? 'leading-[2.75]'
+    : fontSize === 'large'
+      ? 'leading-[1.72]'
+      : worksheet.difficulty <= 2
+        ? 'leading-[1.68]'
+        : 'leading-[1.62]';
 
   const handleParagraphChange = (index: number, value: string) => {
     const nextParagraphs = [...worksheet.paragraphs];
@@ -472,7 +482,11 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 )}
 
                 {/* Story Passage */}
-                <div className={`mt-3.5 space-y-3 text-slate-900 ${passageTextClass}`}>
+                <div
+                  className={`mt-3.5 ${
+                    extraReadingSpacing ? 'space-y-4' : 'space-y-3'
+                  } text-slate-900 ${passageSizeClass} ${passageLeadingClass}`}
+                >
                   {worksheet.paragraphs.map((paragraph, index) =>
                     isEditing ? (
                       <textarea
@@ -588,11 +602,15 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                   </li>
                 ))}
               </ol>
+
+              <p className="mt-4 text-[11.5px] italic text-slate-600">
+                Tip: Finished early? Try drawing a picture of the story or writing your own translation!
+              </p>
             </div>
           </div>
 
           {/* Quiet Completion Footer */}
-          <footer className="mt-5 pt-2.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+          <footer className="mt-5 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <div className="flex items-center gap-5">
               <span className="inline-flex items-center gap-1.5">
                 <span
@@ -609,7 +627,18 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 <span>{worksheet.labels.checkAnswers}</span>
               </span>
             </div>
-            <span>StorySheet · {diff.label}</span>
+            <span>
+              More worksheets at{' '}
+              <a
+                href="https://read.teacherjake.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-slate-300 hover:text-slate-800 print:no-underline"
+              >
+                read.teacherjake.com
+              </a>{' '}
+              · {diff.label}
+            </span>
           </footer>
         </article>
 
